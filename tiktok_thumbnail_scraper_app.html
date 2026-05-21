@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TikTok Thumbnail Scraper</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 24px;
+      background: #0f0f0f;
+      color: white;
+      font-family: Arial, sans-serif;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .desc {
+      text-align: center;
+      opacity: 0.7;
+      margin-bottom: 24px;
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+
+    input[type="file"] {
+      background: #1d1d1d;
+      color: white;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid #333;
+    }
+
+    button {
+      background: #fe2c55;
+      border: none;
+      color: white;
+      padding: 12px 18px;
+      border-radius: 12px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    button:hover {
+      opacity: 0.9;
+    }
+
+    .stats {
+      text-align: center;
+      margin-bottom: 20px;
+      opacity: 0.8;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 18px;
+    }
+
+    .card {
+      background: #1b1b1b;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid #2c2c2c;
+      transition: 0.2s;
+    }
+
+    .card:hover {
+      transform: translateY(-3px);
+    }
+
+    .thumb {
+      width: 100%;
+      aspect-ratio: 9 / 16;
+      object-fit: cover;
+      background: #222;
+    }
+
+    .info {
+      padding: 12px;
+    }
+
+    .id {
+      font-size: 11px;
+      opacity: 0.6;
+      word-break: break-all;
+      margin-bottom: 8px;
+    }
+
+    .date {
+      font-size: 13px;
+      margin-bottom: 12px;
+      opacity: 0.9;
+    }
+
+    .actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .actions a {
+      flex: 1;
+      text-align: center;
+      text-decoration: none;
+      background: #2b2b2b;
+      color: white;
+      padding: 10px;
+      border-radius: 10px;
+      font-size: 14px;
+    }
+
+    .empty {
+      text-align: center;
+      opacity: 0.5;
+      margin-top: 80px;
+    }
+  </style>
+</head>
+<body>
+  <h1>TikTok Thumbnail Viewer 💀</h1>
+  <div class="desc">
+    upload file txt exported từ TikTok → auto hiện thumbnail + link video
+  </div>
+
+  <div class="topbar">
+    <input type="file" id="fileInput" accept=".txt" />
+    <button onclick="parseFile()">load videos</button>
+  </div>
+
+  <div class="stats" id="stats"></div>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="empty" id="empty">
+    chưa có dữ liệu 😭
+  </div>
+
+  <script>
+    async function parseFile() {
+      const fileInput = document.getElementById('fileInput');
+      const grid = document.getElementById('grid');
+      const stats = document.getElementById('stats');
+      const empty = document.getElementById('empty');
+
+      if (!fileInput.files.length) {
+        alert('upload file txt trước 💀');
+        return;
+      }
+
+      const file = fileInput.files[0];
+      const text = await file.text();
+
+      grid.innerHTML = '';
+
+      const regex = /Ngày:\s*(.*?)\s*UTC\s*[\r\n]+Liên kết:\s*(https:\/\/www\.tiktokv\.com\/share\/video\/(\d+)\/)/g;
+
+      let match;
+      let count = 0;
+
+      while ((match = regex.exec(text)) !== null) {
+        const date = match[1];
+        const url = match[2];
+        const videoId = match[3];
+
+        count++;
+
+        const card = document.createElement('div');
+        card.className = 'card';
+
+        // dùng thumbnail từ TikTok embed endpoint
+        const thumb = `https://www.tiktok.com/oembed?url=${encodeURIComponent(url)}`;
+
+        card.innerHTML = `
+          <img class="thumb" id="img-${videoId}" src="https://placehold.co/300x500?text=loading...">
+
+          <div class="info">
+            <div class="id">${videoId}</div>
+            <div class="date">${date} UTC</div>
+
+            <div class="actions">
+              <a href="${url}" target="_blank">open</a>
+              <a href="#" onclick="copyLink('${url}'); return false;">copy</a>
+            </div>
+          </div>
+        `;
+
+        grid.appendChild(card);
+
+        // fetch oembed thumbnail
+        fetch(thumb)
+          .then(r => r.json())
+          .then(data => {
+            if (data.thumbnail_url) {
+              document.getElementById(`img-${videoId}`).src = data.thumbnail_url;
+            }
+          })
+          .catch(() => {
+            document.getElementById(`img-${videoId}`).src = 'https://placehold.co/300x500?text=no+thumbnail';
+          });
+      }
+
+      stats.innerHTML = `loaded ${count} videos 💀`;
+
+      if (count > 0) {
+        empty.style.display = 'none';
+      }
+    }
+
+    function copyLink(link) {
+      navigator.clipboard.writeText(link);
+      alert('copied 💀');
+    }
+  </script>
+</body>
+</html>
